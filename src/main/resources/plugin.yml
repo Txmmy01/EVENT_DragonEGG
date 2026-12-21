@@ -1,0 +1,6 @@
+name: DragonEggFight
+version: '${project.version}'
+main: de.poisonpulse.dragoneggfight.DragonEggFightPlugin
+api-version: '26.4.1'
+authors: [POISN]
+description: POISN Dragon Egg Fight event plugin
