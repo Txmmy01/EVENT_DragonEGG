@@ -475,7 +475,7 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
         if (c.getName().equalsIgnoreCase("clan")) {
             if (args.length == 1) return List.of("set");
             if (args.length == 2) return Bukkit.getOnlinePlayers().stream().map(Player::getName).filter(n -> n.toLowerCase(Locale.ROOT).startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
-            return List.of("poi$n", "po1sn");
+            return List.of("POISN", "POI$N");
         }
         if (args.length != 1) return List.of();
         List<String> options = new ArrayList<>(List.of("join","leave"));
