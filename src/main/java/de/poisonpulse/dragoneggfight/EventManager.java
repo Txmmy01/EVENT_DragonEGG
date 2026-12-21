@@ -182,17 +182,16 @@ public final class EventManager implements Listener {
     @EventHandler public void onDrop(PlayerDropItemEvent e) { if (isMarkedEgg(e.getItemDrop().getItemStack())) e.setCancelled(true); }
     @EventHandler public void onPickup(EntityPickupItemEvent e) { if (isMarkedEgg(e.getItem().getItemStack())) e.setCancelled(true); }
     @EventHandler public void onClick(InventoryClickEvent e) {
-        if (e.getWhoClicked() instanceof Player p && isHolder(p)
-                && (isMarkedEgg(e.getCurrentItem()) || isMarkedEgg(e.getCursor()))) e.setCancelled(true);
+        if (e.getWhoClicked() instanceof Player p && isHolder(p)) e.setCancelled(true);
     }
     @EventHandler public void onDrag(InventoryDragEvent e) {
-        if (e.getWhoClicked() instanceof Player p && isHolder(p) && isMarkedEgg(e.getOldCursor())) e.setCancelled(true);
+        if (e.getWhoClicked() instanceof Player p && isHolder(p)) e.setCancelled(true);
     }
     @EventHandler public void onDamage(EntityDamageByEntityEvent e) {
         if (phase != Phase.PREPARATION || !(e.getEntity() instanceof Player victim)) return;
         Player attacker = e.getDamager() instanceof Player p ? p
                 : e.getDamager() instanceof Projectile projectile && projectile.getShooter() instanceof Player p ? p : null;
-        if (attacker != null && participants.contains(victim.getUniqueId()) && participants.contains(attacker.getUniqueId())) e.setCancelled(true);
+        if (attacker != null) e.setCancelled(true);
     }
     @EventHandler public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
