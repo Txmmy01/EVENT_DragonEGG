@@ -120,7 +120,6 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
             }
         }
         updateScoreboards();
-        saveState();
     }
     private String format(long s) { return String.format(Locale.ROOT, "%02d:%02d:%02d", s/3600, (s%3600)/60, s%60); }
     private Collection<Player> onlineParticipants() {
