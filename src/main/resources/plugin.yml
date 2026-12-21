@@ -3,4 +3,13 @@ version: '${project.version}'
 main: de.poisonpulse.dragoneggfight.DragonEggFightPlugin
 api-version: '26.4.1'
 authors: [POISN]
-description: POISN Dragon Egg Fight event plugin
+description: Automated POISN Dragon Egg Fight event
+commands:
+  dragonegg:
+    description: Dragon Egg Fight event controls
+    aliases: [def, eggfight]
+    usage: /dragonegg <join|leave|start|stop|setegg|setlobby|status|reload>
+permissions:
+  dragonegg.admin:
+    description: Allows administration of the Dragon Egg Fight
+    default: op
