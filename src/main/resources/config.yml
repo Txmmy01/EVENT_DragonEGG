@@ -1,5 +1,14 @@
 # Dragon Egg Fight settings
+overworld: world
 end-world: world_the_end
+world-border:
+  center-x: 0
+  center-z: 0
+  size: 3000
+spawn:
+  x: 0.5
+  z: 0.5
+clans: {}
 
 # Locations are configured in-game:
 # /dragonegg setlobby
