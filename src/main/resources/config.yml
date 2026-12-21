@@ -1,19 +1,25 @@
 # Dragon Egg Fight settings
 overworld: world
+nether-world: world_nether
 end-world: world_the_end
+
+# The same world border is applied to Overworld, Nether and End.
 world-border:
   center-x: 0
   center-z: 0
   size: 3000
+
+# Automatic spawn points are calculated at the highest block around 0,0.
 spawn:
   x: 0.5
   z: 0.5
+
+# UUID -> clan tag. Managed with /clan set <spieler> <clan>.
 clans: {}
 
-# Locations are configured in-game:
-# /dragonegg setlobby
-# /dragonegg setegg
-
+# Locations are generated automatically on startup:
+# lobby = highest safe block at 0,0 in the Overworld
+# egg-spawn = highest block at 0,0 in the End
 state:
   phase: IDLE
   participants: []
