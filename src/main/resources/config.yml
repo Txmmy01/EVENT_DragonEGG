@@ -1,0 +1,13 @@
+# Dragon Egg Fight settings
+end-world: world_the_end
+
+# Locations are configured in-game:
+# /dragonegg setlobby
+# /dragonegg setegg
+
+state:
+  phase: IDLE
+  participants: []
+  holder: ""
+  phase-ends-at: 0
+  hold-started-at: 0
