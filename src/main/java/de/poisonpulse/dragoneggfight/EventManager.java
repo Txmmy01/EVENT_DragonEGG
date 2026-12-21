@@ -59,7 +59,6 @@ public final class EventManager implements Listener {
     public void startEvent() {
         if (phase != Phase.IDLE && phase != Phase.FINISHED) throw new IllegalStateException("Ein Event läuft bereits.");
         if (worlds.lobby() == null) throw new IllegalStateException("Overworld-Spawn fehlt oder Welt ist nicht geladen.");
-        participants.clear();
         Bukkit.getOnlinePlayers().forEach(p -> participants.add(p.getUniqueId()));
         phase = Phase.PREPARATION; phaseEndsAt = System.currentTimeMillis() + PREPARATION_SECONDS * 1000;
         holder = null; holdStartedAt = 0;
@@ -197,6 +196,9 @@ public final class EventManager implements Listener {
     }
     @EventHandler public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
+        // Remove stale event items left in an offline inventory after an unclean server shutdown.
+        for (int slot = 0; slot < p.getInventory().getSize(); slot++)
+            if (isMarkedEgg(p.getInventory().getItem(slot))) p.getInventory().setItem(slot, null);
         if (phase == Phase.PREPARATION && participants.contains(p.getUniqueId())) {
             Location loc = worlds.lobby(); if (loc != null) Bukkit.getScheduler().runTask(plugin, () -> p.teleport(loc));
         } else if (phase == Phase.END_FIGHT && participants.contains(p.getUniqueId())) {
