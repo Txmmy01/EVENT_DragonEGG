@@ -11,6 +11,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.*;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -160,10 +161,7 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
     }
     private void spawnEgg() {
         if (eggSpawn == null || eggSpawn.getWorld() == null) return;
-        eggSpawn.getWorld().getNearbyEntities(eggSpawn, 2, 2, 2).stream()
-                .filter(e -> e instanceof org.bukkit.entity.Item item && isEventEgg(item.getItemStack()))
-                .forEach(org.bukkit.entity.Entity::remove);
-        eggSpawn.getWorld().dropItem(eggSpawn, createEgg()).setPickupDelay(0);
+        eggSpawn.getBlock().setType(Material.DRAGON_EGG, false);
     }
     private ItemStack createEgg() {
         ItemStack item = new ItemStack(Material.DRAGON_EGG);
@@ -208,9 +206,9 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
     public void onInteract(PlayerInteractEvent event) {
         if (phase != Phase.END_FIGHT || event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null) return;
         if (event.getClickedBlock().getType() != Material.DRAGON_EGG) return;
+        if (holder != null) return;
         Player p = event.getPlayer();
         if (!participants.contains(p.getUniqueId())) { p.sendMessage("§cDu bist nicht für dieses Event angemeldet."); return; }
-        if (holder != null) return;
         for (Player other : Bukkit.getOnlinePlayers()) {
             if (other.equals(p) || !participants.contains(other.getUniqueId())) continue;
             if (other.getWorld().equals(p.getWorld()) && other.getLocation().distanceSquared(p.getLocation()) < SAFE_RADIUS*SAFE_RADIUS) {
