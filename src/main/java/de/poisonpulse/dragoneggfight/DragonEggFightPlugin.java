@@ -15,6 +15,9 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.FireworkMeta;
+import org.bukkit.entity.Firework;
+import org.bukkit.FireworkEffect;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -68,10 +71,22 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
 
     private void applyWorldSetup() {
         World overworld = Bukkit.getWorld(getConfig().getString("overworld", "world"));
+        double borderSize = getConfig().getDouble("world-border.size", 3000.0);
+        double borderX = getConfig().getDouble("world-border.center-x", 0.0);
+        double borderZ = getConfig().getDouble("world-border.center-z", 0.0);
+        for (String worldName : List.of(
+                getConfig().getString("overworld", "world"),
+                getConfig().getString("nether-world", "world_nether"),
+                getConfig().getString("end-world", "world_the_end"))) {
+            World world = Bukkit.getWorld(worldName);
+            if (world != null) {
+                WorldBorder border = world.getWorldBorder();
+                border.setCenter(borderX, borderZ);
+                border.setSize(borderSize);
+            } else getLogger().warning("Welt '" + worldName + "' ist nicht geladen; Weltgrenze wurde übersprungen.");
+        }
+        World overworld = Bukkit.getWorld(getConfig().getString("overworld", "world"));
         if (overworld != null) {
-            WorldBorder border = overworld.getWorldBorder();
-            border.setCenter(0.0, 0.0);
-            border.setSize(3000.0);
             Location spawn = new Location(overworld, 0.5, overworld.getHighestBlockYAt(0, 0) + 1.0, 0.5);
             overworld.setSpawnLocation(spawn);
             lobby = spawn;
@@ -80,8 +95,8 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
         World end = Bukkit.getWorld(getConfig().getString("end-world", "world_the_end"));
         if (end != null) {
             int topY = end.getHighestBlockYAt(0, 0);
-            if (end.getBlockAt(0, topY, 0).getType() == Material.DRAGON_EGG) topY--;
             eggSpawn = new Location(end, 0.5, topY + 1.0, 0.5);
+            end.setSpawnLocation(eggSpawn);
             writeLocation("egg-spawn", eggSpawn);
         }
     }
@@ -164,6 +179,10 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
                     long elapsed = (System.currentTimeMillis() - holdStartedAt) / 1000;
                     long left = Math.max(0, HOLD_SECONDS - elapsed);
                     p.sendActionBar(Component.text("§5§lDRACHENEI §8» §fHalte es §d" + left + "s §fzum Sieg!"));
+                    if (left == 20) {
+                        Bukkit.broadcastMessage("§d§lACHTUNG §8» §f" + p.getName() + " muss das Ei noch 20 Sekunden halten!");
+                        for (Player online : onlineParticipants()) online.sendTitle("§d20 SEKUNDEN!", "§f" + p.getName() + " hält das Drachenei", 5, 30, 5);
+                    }
                     if (elapsed >= HOLD_SECONDS) finish(p);
                 }
             }
@@ -290,6 +309,17 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
     private void finish(Player winner) {
         phase = Phase.FINISHED;
         broadcast("§d§l" + winner.getName() + " hat den DRAGON EGG FIGHT gewonnen! §5GG!");
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            online.sendTitle("§d§lSIEGER!", "§f" + winner.getName() + " hat gewonnen!", 10, 80, 20);
+            if (online.getWorld().equals(winner.getWorld())) {
+                Firework firework = online.getWorld().spawn(online.getLocation().add(0, 1, 0), Firework.class);
+                FireworkMeta meta = firework.getFireworkMeta();
+                meta.addEffect(FireworkEffect.builder().withColor(Color.PURPLE, Color.LIME, Color.WHITE)
+                        .with(FireworkEffect.Type.BALL_LARGE).trail(true).flicker(true).build());
+                meta.setPower(1);
+                firework.setFireworkMeta(meta);
+            }
+        }
         bossBar.setVisible(false); bossBar.removeAll();
         holder = null; holdStartedAt = 0;
         saveState();
@@ -303,10 +333,12 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
         if (holder != null) return;
         Player p = event.getPlayer();
         if (!participants.contains(p.getUniqueId())) { p.sendMessage("§cDu bist nicht für dieses Event angemeldet."); return; }
+        Location eggLocation = event.getClickedBlock().getLocation().add(0.5, 0.5, 0.5);
         for (Player other : Bukkit.getOnlinePlayers()) {
-            if (other.equals(p) || !participants.contains(other.getUniqueId())) continue;
-            if (other.getWorld().equals(p.getWorld()) && other.getLocation().distanceSquared(p.getLocation()) < SAFE_RADIUS*SAFE_RADIUS) {
-                p.sendMessage("§cDu kannst das Ei nicht nehmen: Ein Spieler ist näher als 20 Blöcke.");
+            if (other.equals(p)) continue;
+            if (other.getWorld().equals(eggLocation.getWorld())
+                    && other.getLocation().distanceSquared(eggLocation) < SAFE_RADIUS * SAFE_RADIUS) {
+                p.sendMessage("§cDu kannst das Ei nicht nehmen: Ein anderer Spieler ist näher als 20 Blöcke am Ei.");
                 return;
             }
         }
@@ -328,6 +360,7 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
             holder = null; holdStartedAt = 0;
             Bukkit.getScheduler().runTask(this, this::spawnEgg);
             broadcast("§c" + p.getName() + " ist gestorben! Das Ei ist zurück am Spawn.");
+            saveState();
         }
     }
     @EventHandler public void onQuit(PlayerQuitEvent event) {
@@ -359,10 +392,21 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
             if (isEventEgg(event.getOldCursor())) event.setCancelled(true);
         }
     }
-    @EventHandler public void onJoin(PlayerJoinEvent event) { applyClanDisplay(event.getPlayer()); }
+    @EventHandler public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        applyClanDisplay(player);
+        if (phase == Phase.PREPARATION && participants.contains(player.getUniqueId()) && lobby != null) {
+            Bukkit.getScheduler().runTask(this, () -> player.teleport(lobby));
+        } else if (phase == Phase.END_FIGHT && participants.contains(player.getUniqueId())) {
+            World end = Bukkit.getWorld(getConfig().getString("end-world", "world_the_end"));
+            if (end != null) Bukkit.getScheduler().runTask(this, () -> player.teleport(end.getSpawnLocation()));
+        }
+    }
     @EventHandler public void onTeleport(PlayerChangedWorldEvent event) {
         if (phase == Phase.END_FIGHT && participants.contains(event.getPlayer().getUniqueId()) && event.getPlayer().getWorld().getEnvironment() != World.Environment.THE_END) {
             if (holder != null && holder.equals(event.getPlayer().getUniqueId())) resetHolder();
+            World end = Bukkit.getWorld(getConfig().getString("end-world", "world_the_end"));
+            if (end != null) Bukkit.getScheduler().runTask(this, () -> event.getPlayer().teleport(end.getSpawnLocation()));
         }
     }
 
@@ -403,7 +447,6 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
             case "start" -> {
                 applyWorldSetup();
                 if (phase != Phase.IDLE && phase != Phase.FINISHED) { sender.sendMessage("§cEin Event läuft bereits."); return true; }
-                if (participants.isEmpty()) { sender.sendMessage("§cKeine Teilnehmer. Spieler melden sich mit /dragonegg join an."); return true; }
                 if (lobby != null) for (Player p : onlineParticipants()) p.teleport(lobby);
                 phase = Phase.PREPARATION; phaseEndsAt = System.currentTimeMillis() + PREP_SECONDS*1000;
                 broadcast("§5§lDRAGON EGG FIGHT §8» §fVorbereitung gestartet! §ePvP in 90 Minuten.");
