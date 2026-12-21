@@ -26,6 +26,7 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
     private enum Phase { IDLE, PREPARATION, END_FIGHT, FINISHED }
     private Phase phase = Phase.IDLE;
     private final Set<UUID> participants = new HashSet<>();
+    private final Map<UUID, String> clans = new HashMap<>();
     private NamespacedKey eggKey;
     private Location eggSpawn;
     private Location lobby;
@@ -43,9 +44,14 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
         saveDefaultConfig();
         eggKey = new NamespacedKey(this, "event_dragon_egg");
         loadLocations();
+        loadClans();
+        applyWorldSetup();
         getServer().getPluginManager().registerEvents(this, this);
         Objects.requireNonNull(getCommand("dragonegg")).setExecutor(this);
         Objects.requireNonNull(getCommand("dragonegg")).setTabCompleter(this);
+        Objects.requireNonNull(getCommand("clan")).setExecutor(this);
+        Objects.requireNonNull(getCommand("clan")).setTabCompleter(this);
+        Bukkit.getOnlinePlayers().forEach(this::applyClanDisplay);
         bossBar = Bukkit.createBossBar("§5§lDRAGON EGG FIGHT", BarColor.PURPLE, BarStyle.SOLID);
         bossBar.setVisible(false);
         restoreState();
@@ -58,6 +64,45 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
         saveState();
         if (ticker != null) ticker.cancel();
         if (bossBar != null) bossBar.removeAll();
+    }
+
+    private void applyWorldSetup() {
+        World overworld = Bukkit.getWorld(getConfig().getString("overworld", "world"));
+        if (overworld != null) {
+            WorldBorder border = overworld.getWorldBorder();
+            border.setCenter(0.0, 0.0);
+            border.setSize(3000.0);
+            Location spawn = new Location(overworld, 0.5, overworld.getHighestBlockYAt(0, 0) + 1.0, 0.5);
+            overworld.setSpawnLocation(spawn);
+            if (lobby == null) lobby = spawn;
+        }
+        World end = Bukkit.getWorld(getConfig().getString("end-world", "world_the_end"));
+        if (end != null && eggSpawn == null) {
+            eggSpawn = new Location(end, 0.5, end.getHighestBlockYAt(0, 0) + 1.0, 0.5);
+            writeLocation("egg-spawn", eggSpawn);
+        }
+    }
+
+    private void loadClans() {
+        clans.clear();
+        if (getConfig().isConfigurationSection("clans")) {
+            for (String key : Objects.requireNonNull(getConfig().getConfigurationSection("clans")).getKeys(false)) {
+                try { clans.put(UUID.fromString(key), getConfig().getString("clans." + key, "")); }
+                catch (IllegalArgumentException ignored) {}
+            }
+        }
+    }
+    private void saveClans() {
+        getConfig().set("clans", null);
+        clans.forEach((id, clan) -> getConfig().set("clans." + id, clan));
+        saveConfig();
+    }
+    private void applyClanDisplay(Player player) {
+        String clan = clans.get(player.getUniqueId());
+        if (clan == null || clan.isBlank()) return;
+        String tag = "§a§l[" + clan + "] ";
+        player.setDisplayName(tag + "§a§l" + player.getName());
+        player.setPlayerListName(tag + "§a§l" + player.getName());
     }
 
     private void loadLocations() {
@@ -194,6 +239,7 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
         }
         phase = Phase.END_FIGHT;
         holder = null; holdStartedAt = 0;
+        applyWorldSetup();
         spawnEgg();
         for (Player p : onlineParticipants()) {
             World end = Bukkit.getWorld(getConfig().getString("end-world", "world_the_end"));
@@ -310,6 +356,7 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
             if (isEventEgg(event.getOldCursor())) event.setCancelled(true);
         }
     }
+    @EventHandler public void onJoin(PlayerJoinEvent event) { applyClanDisplay(event.getPlayer()); }
     @EventHandler public void onTeleport(PlayerChangedWorldEvent event) {
         if (phase == Phase.END_FIGHT && participants.contains(event.getPlayer().getUniqueId()) && event.getPlayer().getWorld().getEnvironment() != World.Environment.THE_END) {
             if (holder != null && holder.equals(event.getPlayer().getUniqueId())) resetHolder();
@@ -317,6 +364,23 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
     }
 
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (command.getName().equalsIgnoreCase("clan")) {
+            if (!sender.hasPermission("dragonegg.admin")) { sender.sendMessage("§cKeine Berechtigung."); return true; }
+            if (args.length != 3 || !args[0].equalsIgnoreCase("set")) {
+                sender.sendMessage("§a§lClan-System §8» §f/clan set <spieler> <clan>");
+                return true;
+            }
+            Player target = Bukkit.getPlayerExact(args[1]);
+            if (target == null) { sender.sendMessage("§cSpieler muss online sein."); return true; }
+            String clan = args[2].replaceAll("[^A-Za-z0-9_$-]", "");
+            if (clan.isBlank() || clan.length() > 12) { sender.sendMessage("§cClan-Tag: 1 bis 12 Zeichen."); return true; }
+            clans.put(target.getUniqueId(), clan);
+            saveClans();
+            applyClanDisplay(target);
+            sender.sendMessage("§a§lClan gesetzt: §a§l[" + clan + "] §ffür " + target.getName());
+            target.sendMessage("§a§lDein Clan-Tag ist jetzt [" + clan + "].");
+            return true;
+        }
         if (args.length == 0) return help(sender);
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (sub.equals("join")) {
@@ -334,6 +398,7 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
         if (!sender.hasPermission("dragonegg.admin")) { sender.sendMessage("§cKeine Berechtigung."); return true; }
         switch (sub) {
             case "start" -> {
+                applyWorldSetup();
                 if (phase != Phase.IDLE && phase != Phase.FINISHED) { sender.sendMessage("§cEin Event läuft bereits."); return true; }
                 if (participants.isEmpty()) { sender.sendMessage("§cKeine Teilnehmer. Spieler melden sich mit /dragonegg join an."); return true; }
                 if (lobby != null) for (Player p : onlineParticipants()) p.teleport(lobby);
@@ -346,7 +411,7 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
                 for (Player p : Bukkit.getOnlinePlayers()) removeEgg(p);
                 broadcast("§cDragon Egg Fight wurde beendet."); saveState();
             }
-            case "setegg" -> { if (!(sender instanceof Player p)) return true; eggSpawn = p.getLocation().getBlock().getLocation().add(.5,0,.5); writeLocation("egg-spawn", eggSpawn); sender.sendMessage("§aEi-Spawn gesetzt."); }
+            case "setegg" -> { if (!(sender instanceof Player p)) return true; eggSpawn = p.getLocation().getBlock().getLocation(); writeLocation("egg-spawn", eggSpawn); sender.sendMessage("§aEi-Spawn gesetzt."); }
             case "setlobby" -> { if (!(sender instanceof Player p)) return true; lobby = p.getLocation(); writeLocation("lobby", lobby); sender.sendMessage("§aLobby gesetzt."); }
             case "status" -> sender.sendMessage("§dPhase: §f"+phase+" §8| §dTeilnehmer: §f"+participants.size()+" §8| §dEi-Träger: §f"+(holder == null ? "niemand" : safeName(holder)));
             case "reload" -> { reloadConfig(); loadLocations(); sender.sendMessage("§aKonfiguration neu geladen."); }
@@ -356,10 +421,16 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
     }
     private boolean help(CommandSender s) {
         s.sendMessage("§5DragonEggFight §8» §f/dragonegg join, leave");
+        s.sendMessage("§a§lClan §8» §f/clan set <spieler> <clan>");
         if (s.hasPermission("dragonegg.admin")) s.sendMessage("§7/dragonegg start|stop|setegg|setlobby|status|reload");
         return true;
     }
     @Override public List<String> onTabComplete(CommandSender s, Command c, String a, String[] args) {
+        if (c.getName().equalsIgnoreCase("clan")) {
+            if (args.length == 1) return List.of("set");
+            if (args.length == 2) return Bukkit.getOnlinePlayers().stream().map(Player::getName).filter(n -> n.toLowerCase(Locale.ROOT).startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
+            return List.of("poi$n", "po1sn");
+        }
         if (args.length != 1) return List.of();
         List<String> options = new ArrayList<>(List.of("join","leave"));
         if (s.hasPermission("dragonegg.admin")) options.addAll(List.of("start","stop","setegg","setlobby","status","reload"));
