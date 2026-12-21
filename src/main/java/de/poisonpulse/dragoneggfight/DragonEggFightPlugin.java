@@ -74,11 +74,14 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
             border.setSize(3000.0);
             Location spawn = new Location(overworld, 0.5, overworld.getHighestBlockYAt(0, 0) + 1.0, 0.5);
             overworld.setSpawnLocation(spawn);
-            if (lobby == null) lobby = spawn;
+            lobby = spawn;
+            writeLocation("lobby", lobby);
         }
         World end = Bukkit.getWorld(getConfig().getString("end-world", "world_the_end"));
-        if (end != null && eggSpawn == null) {
-            eggSpawn = new Location(end, 0.5, end.getHighestBlockYAt(0, 0) + 1.0, 0.5);
+        if (end != null) {
+            int topY = end.getHighestBlockYAt(0, 0);
+            if (end.getBlockAt(0, topY, 0).getType() == Material.DRAGON_EGG) topY--;
+            eggSpawn = new Location(end, 0.5, topY + 1.0, 0.5);
             writeLocation("egg-spawn", eggSpawn);
         }
     }
