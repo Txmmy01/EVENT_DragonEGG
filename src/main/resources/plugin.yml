@@ -5,15 +5,15 @@ api-version: '26.4.1'
 authors: [POISN]
 description: Automated POISN Dragon Egg Fight event
 commands:
-  clan:
-    description: Setzt den grünen Clan-Tag eines Spielers
-    usage: /clan set <spieler> <clan>
-    permission: dragonegg.admin
   dragonegg:
-    description: Dragon Egg Fight event controls
+    description: Dragon Egg Fight - /dragonegg help
     aliases: [def, eggfight]
-    usage: /dragonegg <join|leave|start|stop|setegg|setlobby|status|reload>
+    usage: /dragonegg help
+  clan:
+    description: Manage green clan tags - /clan set|remove
+    usage: /clan <set|remove> <spieler> [tag]
+    permission: dragonegg.admin
 permissions:
   dragonegg.admin:
-    description: Allows administration of the Dragon Egg Fight
+    description: Allows administration of the Dragon Egg Fight and clan tags
     default: op
