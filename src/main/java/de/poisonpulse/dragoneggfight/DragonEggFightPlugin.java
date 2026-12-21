@@ -164,8 +164,16 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
     private void updateBossBar() {
         int inEnd = 0;
         for (Player p : onlineParticipants()) if (p.getWorld().getEnvironment() == World.Environment.THE_END) inEnd++;
+        int nearby = 0;
+        Player carrier = holder == null ? null : Bukkit.getPlayer(holder);
+        if (carrier != null) {
+            for (Player other : Bukkit.getOnlinePlayers()) {
+                if (!other.equals(carrier) && other.getWorld().equals(carrier.getWorld())
+                        && other.getLocation().distanceSquared(carrier.getLocation()) <= SAFE_RADIUS * SAFE_RADIUS) nearby++;
+            }
+        }
         String name = holder == null ? "§5§lDRAGON EGG FIGHT §8| §fIm End: §d" + inEnd
-                : "§5§lDRAGON EGG §8| §d" + safeName(holder) + " §8| §f" + Math.max(0, HOLD_SECONDS - (System.currentTimeMillis()-holdStartedAt)/1000) + "s";
+                : "§5§lDRAGON EGG §8| §d" + safeName(holder) + " §8| §f" + Math.max(0, HOLD_SECONDS - (System.currentTimeMillis()-holdStartedAt)/1000) + "s §8| §c" + nearby + " in 20m";
         bossBar.setTitle(name);
         bossBar.setProgress(holder == null ? 1.0 : Math.max(0, Math.min(1, 1.0 - (double)(System.currentTimeMillis()-holdStartedAt)/(HOLD_SECONDS*1000))));
         for (Player p : onlineParticipants()) {
