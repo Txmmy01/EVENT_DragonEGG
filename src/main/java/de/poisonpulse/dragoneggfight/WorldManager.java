@@ -10,7 +10,11 @@ public final class WorldManager {
     private Location lobby;
     private Location eggSpawn;
 
-    public WorldManager(DragonEggFightPlugin plugin) { this.plugin = plugin; }
+    public WorldManager(DragonEggFightPlugin plugin) {
+        this.plugin = plugin;
+        lobby = readLocation("lobby");
+        eggSpawn = readLocation("egg-spawn");
+    }
 
     public void applyWorldSetup() {
         double size = Math.max(100.0, plugin.getConfig().getDouble("world-border.size", 3000.0));
@@ -29,15 +33,19 @@ public final class WorldManager {
         }
         World overworld = getWorld("overworld", "world");
         if (overworld != null) {
-            lobby = safeHighest(overworld);
+            if (lobby == null || lobby.getWorld() != overworld) {
+                lobby = safeHighest(overworld);
+                saveLocation("lobby", lobby);
+            }
             overworld.setSpawnLocation(lobby);
-            saveLocation("lobby", lobby);
         }
         World end = getWorld("end-world", "world_the_end");
         if (end != null) {
-            eggSpawn = safeHighest(end);
+            if (eggSpawn == null || eggSpawn.getWorld() != end) {
+                eggSpawn = safeHighest(end);
+                saveLocation("egg-spawn", eggSpawn);
+            }
             end.setSpawnLocation(eggSpawn);
-            saveLocation("egg-spawn", eggSpawn);
         }
     }
 
