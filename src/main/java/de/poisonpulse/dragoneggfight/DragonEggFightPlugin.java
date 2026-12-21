@@ -49,6 +49,7 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
         bossBar = Bukkit.createBossBar("§5§lDRAGON EGG FIGHT", BarColor.PURPLE, BarStyle.SOLID);
         bossBar.setVisible(false);
         restoreState();
+        if (phase == Phase.END_FIGHT) bossBar.setVisible(true);
         ticker = Bukkit.getScheduler().runTaskTimer(this, this::tick, 20L, 20L);
         getLogger().info("DragonEggFight enabled.");
     }
