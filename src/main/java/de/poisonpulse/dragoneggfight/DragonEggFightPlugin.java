@@ -260,9 +260,13 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
                 return;
             }
         }
+        if (p.getInventory().firstEmpty() == -1) {
+            p.sendMessage("§cDu brauchst einen freien Inventarplatz, um das Ei aufzunehmen.");
+            return;
+        }
         event.setCancelled(true);
         event.getClickedBlock().setType(Material.AIR);
-        p.getInventory().addItem(createEgg()).values().forEach(left -> p.getWorld().dropItemNaturally(p.getLocation(), left));
+        p.getInventory().addItem(createEgg());
         holder = p.getUniqueId(); holdStartedAt = System.currentTimeMillis();
         broadcast("§d" + p.getName() + " §fhat das Drachenei! Haltet ihn auf!");
         saveState();
@@ -298,6 +302,11 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
     @EventHandler public void onClick(InventoryClickEvent event) {
         if (event.getWhoClicked() instanceof Player p && phase == Phase.END_FIGHT && holder != null && holder.equals(p.getUniqueId())) {
             if (isEventEgg(event.getCurrentItem()) || isEventEgg(event.getCursor())) event.setCancelled(true);
+        }
+    }
+    @EventHandler public void onDrag(InventoryDragEvent event) {
+        if (event.getWhoClicked() instanceof Player p && holder != null && holder.equals(p.getUniqueId())) {
+            if (isEventEgg(event.getOldCursor())) event.setCancelled(true);
         }
     }
     @EventHandler public void onTeleport(PlayerChangedWorldEvent event) {
