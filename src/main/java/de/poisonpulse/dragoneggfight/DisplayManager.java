@@ -1,5 +1,6 @@
 package de.poisonpulse.dragoneggfight;
 
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
@@ -13,7 +14,7 @@ import java.util.UUID;
 public final class DisplayManager {
     private final BossBar bossBar = Bukkit.createBossBar("§5§lDRAGON EGG FIGHT", BarColor.PURPLE, BarStyle.SOLID);
     public DisplayManager(DragonEggFightPlugin plugin) { bossBar.setVisible(false); }
-    public void preparation(Player player, long seconds) { player.sendActionBar("§ePvP startet in §6" + format(seconds)); }
+    public void preparation(Player player, long seconds) { player.sendActionBar(Component.text("§ePvP startet in §6" + format(seconds))); }
     public void update(EventManager event) {
         boolean active = event.isEndFight();
         bossBar.setVisible(active);
