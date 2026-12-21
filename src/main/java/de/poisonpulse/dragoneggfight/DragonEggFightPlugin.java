@@ -85,7 +85,6 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
                 border.setSize(borderSize);
             } else getLogger().warning("Welt '" + worldName + "' ist nicht geladen; Weltgrenze wurde übersprungen.");
         }
-        World overworld = Bukkit.getWorld(getConfig().getString("overworld", "world"));
         if (overworld != null) {
             Location spawn = new Location(overworld, 0.5, overworld.getHighestBlockYAt(0, 0) + 1.0, 0.5);
             overworld.setSpawnLocation(spawn);
