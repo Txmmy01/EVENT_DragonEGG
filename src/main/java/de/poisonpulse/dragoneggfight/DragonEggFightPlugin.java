@@ -17,6 +17,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.scoreboard.*;
 
 import java.util.*;
 
@@ -117,6 +118,7 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
                 }
             }
         }
+        updateScoreboards();
         saveState();
     }
     private String format(long s) { return String.format(Locale.ROOT, "%02d:%02d:%02d", s/3600, (s%3600)/60, s%60); }
@@ -125,6 +127,40 @@ public final class DragonEggFightPlugin extends JavaPlugin implements Listener, 
         for (UUID id : participants) { Player p = Bukkit.getPlayer(id); if (p != null) result.add(p); }
         return result;
     }
+    private void updateScoreboards() {
+        for (Player p : onlineParticipants()) {
+            Scoreboard board = Bukkit.getScoreboardManager().getNewScoreboard();
+            Objective objective = board.registerNewObjective("dragonfight", "dummy", Component.text("POISN | DRAGON EGG", NamedTextColor.LIGHT_PURPLE));
+            objective.setDisplaySlot(DisplaySlot.SIDEBAR);
+            int score = 7;
+            objective.getScore("§8§m----------------").setScore(score--);
+            objective.getScore("§7Status: §f" + phaseLabel()).setScore(score--);
+            if (phase == Phase.PREPARATION) {
+                objective.getScore("§7PvP in: §e" + format(Math.max(0, (phaseEndsAt-System.currentTimeMillis())/1000))).setScore(score--);
+            } else {
+                objective.getScore("§7Im End: §d" + countEndPlayers()).setScore(score--);
+                objective.getScore("§7Ei: §f" + (holder == null ? "Spawn" : safeName(holder))).setScore(score--);
+                if (holder != null) objective.getScore("§7Sieg in: §d" + Math.max(0, HOLD_SECONDS-(System.currentTimeMillis()-holdStartedAt)/1000) + "s").setScore(score--);
+            }
+            objective.getScore("§7Teilnehmer: §f" + participants.size()).setScore(score--);
+            objective.getScore("§5play.poisonpulse.de").setScore(score);
+            p.setScoreboard(board);
+        }
+    }
+    private int countEndPlayers() {
+        int count = 0;
+        for (Player p : onlineParticipants()) if (p.getWorld().getEnvironment() == World.Environment.THE_END) count++;
+        return count;
+    }
+    private String phaseLabel() {
+        return switch (phase) {
+            case IDLE -> "Wartet";
+            case PREPARATION -> "Vorbereitung";
+            case END_FIGHT -> "End-Kampf";
+            case FINISHED -> "Beendet";
+        };
+    }
+
     private void updateBossBar() {
         int inEnd = 0;
         for (Player p : onlineParticipants()) if (p.getWorld().getEnvironment() == World.Environment.THE_END) inEnd++;
